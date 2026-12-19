@@ -8,13 +8,14 @@ from gan.model import GAN
 
 def main():
     X,modes=make_dataset(1600,seed=1)
-    gan=GAN(latent=8,hidden=64).train(X,epochs=600,batch=64,lr=0.001)
+    gan=GAN(latent=8,hidden=64).train(X,epochs=600,batch=64,lr=0.001,instance_noise=0.1,loss='wasserstein')
     rng=np.random.default_rng(7)
     gen=gan.sample(1000,rng); real=X[:1000]
     gen_modes,gen_dist=nearest_mode(gen); real_modes,real_dist=nearest_mode(real)
     coverage={MODES[i]:round(float(np.mean(gen_modes==i)),4) for i in range(4)}
     d_real=gan.D.forward(real).ravel(); d_fake=gan.D.forward(gen).ravel()
-    d_acc=float((np.sum(d_real>0.5)+np.sum(d_fake<0.5))/(len(real)+len(gen)))
+    thr=(d_real.mean()+d_fake.mean())/2  # critic scores are unbounded
+    d_acc=float((np.sum(d_real>thr)+np.sum(d_fake<thr))/(len(real)+len(gen)))
     results={"dataset":"SYNTHETIC 8x8 patterns, 4 bar-position modes, no real images",
       "train_samples":len(X),"generated_samples":len(gen),
       "loss_history":gan.history,
@@ -24,8 +25,9 @@ def main():
       "mean_nearest_template_mse_generated":round(float(gen_dist.mean()),5),
       "mode_coverage_generated":coverage,
       "modes_covered_over_5pct":int(sum(v>0.05 for v in coverage.values())),
-      "discriminator_accuracy_real_vs_gen":round(d_acc,4),
-      "note":"0.5 discriminator accuracy = indistinguishable; metrics are distributional, not image quality"}
+      "critic_accuracy_real_vs_gen_midpoint_threshold":round(d_acc,4),
+      "training":"Wasserstein GAN (linear critic, weight clipping, 5 critic steps); plain BCE collapsed to 1 mode in our runs",
+      "note":"0.5 critic accuracy = indistinguishable; metrics are distributional, not image quality"}
     pathlib.Path("results.json").write_text(json.dumps(results,indent=2))
     print(json.dumps(results,indent=2)); return results
 if __name__=="__main__": main()

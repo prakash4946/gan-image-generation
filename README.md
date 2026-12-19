@@ -9,11 +9,15 @@ the generator covers the data distribution's modes.
 - `src/gan/data.py`: **synthetic** 8×8 patterns with 4 known modes
   (top/bottom/left/right bar) + noise, so mode coverage is measurable.
 - `src/gan/model.py`: MLP generator (latent 8→64→64→64, sigmoid) and
-  discriminator (64→64→64→1), hand-derived backprop through both
-  networks, Adam, label smoothing, alternating updates.
+  discriminator/critic (64→64→64→1), hand-derived backprop through
+  both networks, Adam, leaky ReLU, instance noise. The demo trains a
+  **Wasserstein GAN** (linear critic, weight clipping, 5 critic steps
+  per generator step): plain BCE adversarial training collapsed to a
+  single mode in our runs, which the coverage metric exposed. BCE
+  mode remains available via `loss="bce"`.
 - Metrics: pixel mean/std (real vs generated), nearest-template MSE,
-  per-mode coverage of 1000 samples, discriminator accuracy
-  (0.5 = indistinguishable).
+  per-mode coverage of 1000 samples, critic accuracy at the midpoint
+  threshold (0.5 = indistinguishable).
 - `src/gan/torch_model.py`: optional DCGAN skeleton, guarded, **not run**.
 
 ## How to run
@@ -32,85 +36,86 @@ python -m unittest discover -s tests -v
   "loss_history": [
     {
       "epoch": 0,
-      "d_loss": 1.4831,
-      "g_loss": 0.6275
+      "d_loss": 0.0421,
+      "g_loss": 0.0033
     },
     {
       "epoch": 50,
-      "d_loss": 0.4455,
-      "g_loss": 2.5532
+      "d_loss": -0.0198,
+      "g_loss": 0.0081
     },
     {
       "epoch": 100,
-      "d_loss": 0.3723,
-      "g_loss": 3.8708
+      "d_loss": -0.0683,
+      "g_loss": -0.0194
     },
     {
       "epoch": 150,
-      "d_loss": 0.3409,
-      "g_loss": 5.0627
+      "d_loss": -0.0616,
+      "g_loss": -0.0193
     },
     {
       "epoch": 200,
-      "d_loss": 0.3379,
-      "g_loss": 5.7291
+      "d_loss": -0.0388,
+      "g_loss": -0.0222
     },
     {
       "epoch": 250,
-      "d_loss": 0.3457,
-      "g_loss": 5.4559
+      "d_loss": -0.0353,
+      "g_loss": -0.0216
     },
     {
       "epoch": 300,
-      "d_loss": 0.3323,
-      "g_loss": 6.8658
+      "d_loss": -0.044,
+      "g_loss": -0.0234
     },
     {
       "epoch": 350,
-      "d_loss": 0.3358,
-      "g_loss": 6.1223
+      "d_loss": -0.0257,
+      "g_loss": -0.0266
     },
     {
       "epoch": 400,
-      "d_loss": 0.3329,
-      "g_loss": 7.1613
+      "d_loss": -0.0271,
+      "g_loss": -0.0213
     },
     {
       "epoch": 450,
-      "d_loss": 0.3306,
-      "g_loss": 8.1511
+      "d_loss": -0.0246,
+      "g_loss": -0.0217
     },
     {
       "epoch": 500,
-      "d_loss": 0.334,
-      "g_loss": 5.9737
+      "d_loss": -0.0272,
+      "g_loss": -0.0377
     },
     {
       "epoch": 550,
-      "d_loss": 0.3282,
-      "g_loss": 7.7561
+      "d_loss": -0.03,
+      "g_loss": -0.048
     },
     {
       "epoch": 599,
-      "d_loss": 0.3289,
-      "g_loss": 7.7379
+      "d_loss": -0.0122,
+      "g_loss": -0.061
     }
   ],
   "real_pixel_mean": 0.278,
-  "gen_pixel_mean": 0.3012,
+  "gen_pixel_mean": 0.281,
   "real_pixel_std": 0.3871,
-  "gen_pixel_std": 0.4542,
+  "gen_pixel_std": 0.3758,
   "mean_nearest_template_mse_real": 0.00251,
-  "mean_nearest_template_mse_generated": 0.15765,
+  "mean_nearest_template_mse_generated": 0.03628,
   "mode_coverage_generated": {
-    "top_bar": 0.0,
-    "bottom_bar": 0.0,
-    "left_bar": 0.0,
-    "right_bar": 1.0
+    "top_bar": 0.236,
+    "bottom_bar": 0.272,
+    "left_bar": 0.175,
+    "right_bar": 0.317
   },
-  "modes_covered_over_5pct": 1,
-  "discriminator_accuracy_real_vs_gen": 1.0,
-  "note": "0.5 discriminator accuracy = indistinguishable; metrics are distributional, not image quality"
+  "modes_covered_over_5pct": 4,
+  "critic_accuracy_real_vs_gen_midpoint_threshold": 0.6255,
+  "training": "Wasserstein GAN (linear critic, weight clipping, 5 critic steps); plain BCE collapsed to 1 mode in our runs",
+  "note": "0.5 critic accuracy = indistinguishable; metrics are distributional, not image quality"
 }
 ```
 
